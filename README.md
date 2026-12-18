@@ -1,9 +1,17 @@
-# image-compression
+**English** | [Русский](README.ru.md)
 
-Пакетная оптимизация изображений для Windows. Установите Pillow в Python 3.14. Для режимов pngquant и OxiPNG разместите pngquant/pngquant.exe и oxipng/oxipng.exe в ~/.codex/tools/image-compression/. Примеры есть в references/scenarios.md.
+# Image Compression
 
-## Установка
+Compress images in batches on Windows. The script keeps the originals and saves a copy only when it is smaller.
 
-Скопируйте папку репозитория в `~/.codex/skills/image-compression`, сохранив структуру файлов. В новой сессии Codex вызовите `$image-compression` и опишите задачу.
+Install Pillow for Python 3.14. For modes that use pngquant or OxiPNG, place `pngquant/pngquant.exe` and `oxipng/oxipng.exe` under `~/.codex/tools/image-compression/`. See [command examples](references/scenarios.md).
 
-[Инструкции навыка](SKILL.md)
+## Installation
+
+Copy the repository contents into `~/.codex/skills/image-compression/`, keeping the directory structure intact. Start a new Codex session.
+
+## Example
+
+> `$image-compression` Convert PNG icons in ./icons to lossless WebP and report skipped files.
+
+[Skill instructions (in Russian)](SKILL.md)
