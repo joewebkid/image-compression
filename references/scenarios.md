@@ -1,28 +1,28 @@
-# Сценарии и проверки
+**English** | [Русский](scenarios.ru.md) · [Project Orchestrator](../README.md)
 
-## Как запускать
+# Examples and checks
+
+Run these PowerShell examples from the skill folder. Replace the sample paths with your own.
 
 ```powershell
-py -3.14 scripts/compress.py --mode png-palette 'C:\Images\icon.png'
-py -3.14 scripts/compress.py --mode webp --quality 90 --max-edge 1600 --out-dir 'C:\Images\web' 'C:\Images\photo.jpg'
+node scripts/run.cjs --mode png-palette 'C:\Images\icon.png'
+node scripts/run.cjs --mode webp --quality 90 --max-edge 1600 --out-dir 'C:\Images\web' 'C:\Images\photo.jpg'
 $files = Get-ChildItem -LiteralPath 'C:\Images\icons' -File -Filter '*.png' | Select-Object -ExpandProperty FullName
-py -3.14 scripts/compress.py --mode png-palette --out-dir 'C:\Images\optimized' $files
+node scripts/run.cjs --mode png-palette --out-dir 'C:\Images\optimized' $files
 ```
 
-- Для иконок начинай с `--colors 256`. Сравни 192 или 128 только когда нужен меньший вес. `--strong` добавляет более долгий проход OxiPNG, при котором изображение после палитры остаётся тем же.
-- Для целевого веса сделай несколько проб в отдельных выходных папках, меняя палитру, качество или разрешение по условиям задачи. Используй фактический вес файла. Проценты качества разных кодеков имеют разные шкалы.
-- Для интерфейса проверяй читаемость тонких линий и текста. Для фото смотри кожу, зерно и плавные переходы. Для прозрачных материалов оцени цвет на двух контрастных фонах. Среднеквадратичное отклонение цвета помогает сравнивать варианты одного изображения, а визуальная проверка выявляет заметные артефакты на отдельных участках.
+## Compare candidates
 
-## Сохранение содержимого
+Start with `--colors 256` for icons. Compare 192 or 128 if a smaller palette is acceptable. The `--strong` option spends longer optimizing PNG without further pixel changes after quantization. For a byte budget, write each trial to a separate directory and measure its file size. Quality numbers are not comparable across codecs.
 
-- Скрипт сохраняет профиль ICC для поддерживаемых режимов. При повторном кодировании он учитывает EXIF-ориентацию и опускает EXIF/XMP из новых файлов. Для документации, печати, геометок или Content Credentials уточни, какие метаданные нужны. Криптографическая подпись происхождения относится к исходному файлу и может стать недействительной после перекодирования. OxiPNG может удалить такую подпись.
-- Для анимированных GIF, APNG и WebP подбирай отдельный инструмент с поддержкой анимации. Сверь число кадров, длительности, циклы, прозрачность и композицию. Скрипт пропускает многостраничные и анимированные изображения. SVG проверяй и оптимизируй как векторный файл.
-- Для 16-битного PNG выбирай `png-lossless`. Для CMYK и RAW-фотографий сначала согласуй цветовой профиль выхода и способ конвертации. Как самостоятельное действие «сжать» сохраняет исходник и создаёт отдельную копию.
+Inspect text and thin lines at actual size. For photos, check skin, grain and gradients. Compare transparent edges against light and dark backgrounds. Composite RMSE helps compare variants of one image but may miss local artifacts.
 
-## Игровые ресурсы
+## Protect content
 
-- Для готового атласа проверь реальные размеры и сетку проекта. Иконки и обычные цветовые карты можно проверять на уменьшенную палитру. Для шрифтов, карт нормалей, блеска, масок и прочих текстур с каналами данных используй без потерь, пока конкретное изменение не подтверждено визуально или измерением. Уменьшение размера PNG само по себе не доказывает выигрыш в игровой сборке.
-- В нативной GOF2 HD OBB хранит `.aei`. Подбирай палитру на декодированном изображении, возвращай пиксели в тот же нативный формат и отдельно измеряй вес записи после Deflate. Сохраняй размеры, таблицы ячеек, порядок каналов, мипмапы и остальные поля контейнера. Для GPU-форматов используй родной кодек и проверяй все уровни.
-- Работай с отдельным архивом и резервной копией. Проверяй наличие записей, читаемость нативным загрузчиком, а визуальный результат — в целевой сборке. Пример в нашем рабочем наборе — палитровый OBB с выигрышем 113,13 МиБ (11,73%) против исходного, отдельно от варианта без потерь.
+- Supported modes preserve ICC profiles. Re-encoding applies EXIF orientation and drops EXIF/XMP. Check requirements for print, location data and Content Credentials before proceeding. Re-encoding can invalidate signatures and OxiPNG may remove them.
+- Use an animation-aware tool for GIF, APNG or WebP animations. Verify frames, durations, loops, transparency and composition. The script skips multiple frames. Handle SVG as vector data.
+- Prefer `png-lossless` for 16-bit PNG. For CMYK or RAW, confirm the output profile and conversion method. Keep source files intact.
 
-[Опции pngquant](https://pngquant.org/) · [OxiPNG](https://github.com/oxipng/oxipng) · [Форматы изображений Pillow](https://pillow.readthedocs.io/en/stable/handbook/image-file-formats.html)
+## Asset pipelines
+
+Preserve atlas dimensions and cell layout. Test palette reduction on icons or color maps. Use lossless compression for fonts, normal maps, masks and data channels unless a change has been validated. Measure the final packaged size separately. Preserve channel order, mipmaps and native container structure. Use the native codec for GPU formats. Work on a separate archive with a backup. Verify entries, native loading and appearance in the target build.

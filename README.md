@@ -2,16 +2,36 @@
 
 # Image Compression
 
-Compress images in batches on Windows. The script keeps the originals and saves a copy only when it is smaller.
-
-Install Pillow for Python 3.14. For modes that use pngquant or OxiPNG, place `pngquant/pngquant.exe` and `oxipng/oxipng.exe` under `~/.codex/tools/image-compression/`. See [command examples](references/scenarios.md).
+Compress photos, screenshots and transparent icons locally in Codex on Windows x64. Keep the originals and save a separate copy only when it is smaller.
 
 ## Installation
 
-Copy the repository contents into `~/.codex/skills/image-compression/`, keeping the directory structure intact. Start a new Codex session.
+With Git and x64 Node.js 20+ installed, run this from your project root.
 
-## Example
+```sh
+npx github:joewebkid/image-compression
+```
 
-> `$image-compression` Convert PNG icons in ./icons to lossless WebP and report skipped files.
+Append `-g` for all projects. The installer prepares a private Python runtime, Pillow, pngquant and OxiPNG, then installs the Codex skill. The first run needs internet access. No manual Python setup is required.
 
-[Skill instructions (in Russian)](SKILL.md)
+Already using Skills CLI? This alternative installs the skill now and prepares the same tools automatically on first use. Choose one method.
+
+```sh
+npx skills add joewebkid/image-compression -a codex
+```
+
+## Try it
+
+Start a new Codex session and ask:
+
+> `$image-compression` Compress the PNG files in ./icons without changing pixels. Save smaller copies in ./optimized and report the total savings.
+
+| Goal | Mode |
+| --- | --- |
+| Keep PNG pixels exact | `png-lossless` |
+| Reduce icon colors while preserving fully transparent areas | `png-palette` |
+| Optimize photos or web assets | `jpeg`, `webp`, `avif` |
+| Keep WebP pixels exact | `webp-lossless` |
+| Choose by input format | `auto` |
+
+[Setup and troubleshooting](references/installation.md) · [Examples and checks](references/scenarios.md) · [Skill instructions](SKILL.md)

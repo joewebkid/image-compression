@@ -10,7 +10,8 @@ import tempfile
 
 from PIL import Image, ImageChops, ImageOps, ImageStat
 
-TOOL_ROOT = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "tools" / "image-compression"
+DEFAULT_TOOLS = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "tools" / "image-compression"
+TOOL_ROOT = Path(os.environ.get("IMAGE_COMPRESSION_TOOLS") or DEFAULT_TOOLS)
 PNGQUANT = TOOL_ROOT / "pngquant" / "pngquant.exe"
 OXIPNG = TOOL_ROOT / "oxipng" / "oxipng.exe"
 MODES = ("auto", "png-lossless", "png-palette", "jpeg", "webp", "webp-lossless", "avif")

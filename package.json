@@ -1,0 +1,17 @@
+{
+  "name": "joewebkid-image-compression",
+  "version": "1.0.0",
+  "private": true,
+  "bin": {
+    "install-image-compression": "scripts/install.cjs"
+  },
+  "files": [
+    "SKILL.md",
+    "README.ru.md",
+    "scripts",
+    "references"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}
