@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
 import tempfile
 
 from PIL import Image, ImageChops, ImageOps, ImageStat
@@ -14,6 +15,9 @@ DEFAULT_TOOLS = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "
 TOOL_ROOT = Path(os.environ.get("IMAGE_COMPRESSION_TOOLS") or DEFAULT_TOOLS)
 PNGQUANT = TOOL_ROOT / "pngquant" / "pngquant.exe"
 OXIPNG = TOOL_ROOT / "oxipng" / "oxipng.exe"
+if os.name != "nt":
+    PNGQUANT = shutil.which("pngquant")
+    OXIPNG = shutil.which("oxipng")
 MODES = ("auto", "png-lossless", "png-palette", "jpeg", "webp", "webp-lossless", "avif")
 EXTENSIONS = {"png-lossless": ".png", "png-palette": ".png", "jpeg": ".jpg",
               "webp": ".webp", "webp-lossless": ".webp", "avif": ".avif"}
@@ -25,6 +29,8 @@ def command(args):
         raise RuntimeError(f"{Path(args[0]).name} exited {result.returncode}: {reason}")
 
 def optimize_png(path, strong):
+    if not OXIPNG:
+        return
     flags = ["-o", "4", "--zopfli"] if strong else ["-o", "3"]
     command([OXIPNG, *flags, "--quiet", "--", path])
 
@@ -35,7 +41,10 @@ def palette_png(image, work, destination, colors, profile):
     quantizer_input = work / "input.png"
     palette_output = work / "palette.png"
     image.save(quantizer_input, "PNG", compress_level=1)
-    command([PNGQUANT, "--quiet", "--speed", "1", "--strip", "--nofs",
+    if not PNGQUANT:
+        image.quantize(colors=colors-1, method=Image.Quantize.FASTOCTREE).save(palette_output, "PNG")
+    else:
+        command([PNGQUANT, "--quiet", "--speed", "1", "--strip", "--nofs",
              "--output", palette_output, str(colors - 1), "--", quantizer_input])
     with Image.open(palette_output) as encoded:
         assert encoded.mode == "P"
@@ -99,7 +108,7 @@ def process(path, args):
             return {**info, "status":"skipped_multiframe"}
         if mode is None:
             return {**info, "status":"needs_explicit_output_format"}
-        directly_optimize = mode == "png-lossless" and original_format == "PNG" and not args.max_edge
+        directly_optimize = bool(OXIPNG) and mode == "png-lossless" and original_format == "PNG" and not args.max_edge
         if directly_optimize:
             image = source.copy()
         else:
@@ -167,14 +176,20 @@ def process(path, args):
         raise RuntimeError("WebP changed the alpha channel")
     if mode in ("png-palette","avif") and zero_mask(before_alpha).tobytes() != zero_mask(after_alpha).tobytes():
         raise RuntimeError("Fully transparent pixels moved")
-    result_info = {**info, "candidate_bytes":len(encoded), "dimensions":result.size,
+    result_info = {**info, "png_optimizer": "oxipng" if OXIPNG else "pillow",
+                   "palette_engine": "pngquant" if PNGQUANT else "pillow", "candidate_bytes":len(encoded), "dimensions":result.size,
                    "alpha_pixels_changed":alpha_delta, "color_rmse":measure(expected,result)}
     if len(encoded) >= source_size:
         return {**result_info, "status":"not_smaller"}
     output = (args.out_dir or path.parent) / (path.stem + "-compressed" + EXTENSIONS[mode])
     output.parent.mkdir(parents=True, exist_ok=True)
-    with output.open("xb") as file:
-        file.write(encoded)
+    try:
+        with output.open("xb") as file:
+            file.write(encoded)
+    except FileExistsError:
+        if not output.is_symlink() and output.is_file() and output.stat().st_size == len(encoded) and output.read_bytes() == encoded:
+            return {**result_info, "status":"already_saved", "output":str(output)}
+        return {**result_info, "status":"output_conflict", "output":str(output)}
     return {**result_info, "status":"saved", "output":str(output),
             "saved_pct":round((1-len(encoded)/source_size)*100,2)}
 
@@ -200,6 +215,8 @@ def main():
             result = process(path.resolve(strict=True), args)
         except (OSError, ValueError, RuntimeError) as exc:
             result = {"input":str(path), "status":"error", "reason":str(exc)}
+            errors += 1
+        if result["status"] == "output_conflict":
             errors += 1
         print(json.dumps(result), flush=True)
     return int(errors > 0)

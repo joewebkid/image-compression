@@ -19,9 +19,22 @@ function check(dir) {
   for (const name of ['pngquant','oxipng'])
     run(join(dir, name, name+'.exe'), ['--version'], opt);
 }
+function python(dir) {
+  return join(dir,process.platform==='win32'?'python/python.exe':'venv/bin/python');
+}
 function setup() {
-  if (process.platform !== 'win32' || process.arch !== 'x64')
-    throw new Error('Automatic setup requires Windows x64 and x64 Node.js.');
+  if (process.platform !== 'win32') {
+    const dir=join(require('node:os').homedir(),'.cache','codex-image-compression','pillow-12.3.0');
+    fs.mkdirSync(dir,{recursive:true});
+    if(!fs.existsSync(python(dir)))run('python3',['-m','venv',join(dir,'venv')],{cwd:dir,stdio:['ignore','inherit','inherit']});
+    if(!fs.existsSync(join(dir,'ready'))){
+      run(python(dir),['-I','-m','pip','install','--only-binary=:all:','Pillow==12.3.0'],{cwd:dir,stdio:['ignore',2,2]});
+    }
+    run(python(dir),['-I','-c','from PIL import Image,features; assert all(features.check(x) for x in ("jpg","zlib","webp","avif"))']);
+    if(!fs.existsSync(join(dir,'ready')))fs.writeFileSync(join(dir,'ready'),'ok');
+    return dir;
+  }
+  if (process.arch !== 'x64') throw new Error('Use x64 Node.js on Windows.');
   const base = join(process.env.LOCALAPPDATA, 'CodexImageCompression');
   const root = join(base, sha(JSON.stringify(manifest)).slice(0,16));
   if (fs.existsSync(root)) {
@@ -63,7 +76,7 @@ if (require.main === module) {
     const dir = setup();
     const args = process.argv.slice(2);
     if (args.length === 1 && args[0] === '--setup') console.log('Runtime ready: '+dir);
-    else run(join(dir,'python/python.exe'), ['-I','-B',join(__dirname,'compress.py'),...args],
+    else run(python(dir), ['-I','-B',join(__dirname,'compress.py'),...args],
       {env:{...process.env, IMAGE_COMPRESSION_TOOLS:dir}});
   } catch (e) { console.error(e.message); process.exitCode = 1; }
 }

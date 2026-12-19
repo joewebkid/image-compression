@@ -1,6 +1,6 @@
 ---
 name: image-compression
-description: Compress photos, screenshots, PNG icons, sprites, atlases and web images locally on Windows x64. Automatically prepare the private runtime, batch optimize images, resize when permitted, convert to JPEG, WebP or AVIF, check transparency and preserve originals.
+description: Compress photos, screenshots, PNG icons, sprites, atlases and web images locally on Windows x64, macOS or Linux. Automatically prepare the private runtime, batch optimize images, resize when permitted, convert to JPEG, WebP or AVIF, check transparency and preserve originals.
 ---
 
 # Image Compression
@@ -15,7 +15,7 @@ Use the bundled [Node launcher](scripts/run.cjs) for every operation. Resolve it
 node scripts/run.cjs --mode webp --quality 88 "C:\Images\photo.jpg"
 ```
 
-On Windows x64 the launcher downloads the pinned Python runtime, Pillow, pngquant and OxiPNG on first use if missing. It verifies archive hashes before extraction and checks the tools before compression. The one-command installer performs this setup in advance. Use `node scripts/run.cjs --setup` for diagnostics. Never ask users to manually install Python libraries for this workflow. Report platform, network or checksum failures without bypassing integrity checks. See the [installation guide](references/installation.md).
+On macOS or Linux the launcher needs Python 3.10+ with venv and pip. It installs a private Pillow wheel and uses available pngquant and oxipng binaries from PATH. Without them it uses Pillow and skips 16-bit conversions. Check the actual engine fields. On Windows x64 the launcher downloads the pinned Python runtime, Pillow, pngquant and OxiPNG on first use if missing. It verifies archive hashes before extraction and checks the tools before compression. The one-command installer performs this setup in advance. Use `node scripts/run.cjs --setup` for diagnostics. Never ask users to manually install Python libraries for this workflow. Report platform, network or checksum failures without bypassing integrity checks. See the [installation guide](references/installation.md).
 
 ## Select a mode
 
@@ -32,6 +32,6 @@ Use `--max-edge` only when resizing is authorized or the required target size is
 
 ## Check results
 
-Expand directories into explicit input files and choose a separate output directory. Read one JSON record per input from stdout. Setup progress goes to stderr. Only `saved` indicates a new output file. Check its path and size. The script writes a separate `-compressed` copy only if smaller and refuses to overwrite an existing output. Report skipped files and reasons, including `not_smaller` and `jpeg_requires_background`. Inspect errors even when other inputs succeed.
+Expand directories into explicit input files and choose a separate output directory. Read one JSON record per input from stdout. Setup progress goes to stderr. Only `saved` indicates a new output file. `already_saved` means an existing file is byte-identical. `output_conflict` leaves a different output untouched and sets a nonzero exit code. Choose another directory for a new variant. Check its path and size. The script writes a separate `-compressed` copy only if smaller and refuses to overwrite an existing output. Report skipped files and reasons, including `not_smaller` and `jpeg_requires_background`. Inspect errors even when other inputs succeed.
 
 Return output links, dimensions, before and after byte counts, any format or quality changes, and batch savings. Count unchanged inputs at their original size. Disclose visual checks that were not performed.

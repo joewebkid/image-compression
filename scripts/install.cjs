@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-const {join} = require('node:path');
 const {setup,run} = require('./run.cjs');
 try {
   const args = process.argv.slice(2);
@@ -9,5 +8,5 @@ try {
   const dir = setup();
   console.log('Runtime ready: '+dir);
   run(process.execPath,[process.env.npm_execpath,'exec','--yes','--package=skills@1.11.0','--',
-    'skills','add',join(__dirname,'..'),'-a','codex','--copy',...args]);
+    'skills','add','joewebkid/image-compression','-a','codex','--copy',...args]);
 } catch (e) { console.error(e.message); process.exitCode=1; }
